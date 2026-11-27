@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Eye, ImagePlus, Link2, Loader2, Trash2 } from "lucide-react";
 
-// Upload ke Supabase Storage bucket "images" (file mentah 100% tanpa dipotong)
+// Upload ke Cloudinary lewat /api/upload
 async function uploadToStorage(file) {
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const filename = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
@@ -76,15 +76,8 @@ export default function ImageInput({ value, onChange }) {
       const url = await uploadToStorage(file);
       onChange(url);
     } catch (err) {
-      // Fallback: simpan sebagai base64 jika upload storage gagal
-      console.warn("Storage upload failed, fallback to base64:", err.message);
-      try {
-        const compressed = await compressImage(file, 1400, 0.80);
-        onChange(compressed);
-        setError("⚠ Tersimpan lokal (storage tidak tersedia)");
-      } catch {
-        setError("Upload gagal.");
-      }
+      console.error("Cloudinary upload failed:", err.message);
+      setError(`Gagal upload: ${err.message}`);
     } finally {
       setUploading(false);
     }
