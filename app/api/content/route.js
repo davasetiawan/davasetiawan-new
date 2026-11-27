@@ -1,10 +1,18 @@
 import { supabaseServer } from "../../../lib/supabase";
 import SEED from "../../../lib/seed";
+import { v2 as cloudinary } from "cloudinary";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const SINGLE_ID = 1;
+
+cloudinary.config({
+  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -67,35 +75,20 @@ export async function GET() {
   }
 }
 
-async function extractAndUploadBase64(obj, supabase) {
+async function extractAndUploadBase64(obj) {
   if (!obj) return obj;
   if (typeof obj === "string") {
-    if (obj.startsWith("data:image/")) {
+    if (obj.startsWith("data:image/") && !obj.startsWith("data:image/svg+xml")) {
       try {
-        const matches = obj.match(/^data:(image\/[a-zA-Z]+);base64,(.+)$/);
-        if (matches) {
-          const contentType = matches[1];
-          const ext = contentType.split("/")[1] || "jpeg";
-          const buffer = Buffer.from(matches[2], "base64");
-          const filename = `uploads/auto-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-          try {
-            await supabase.storage.createBucket("images", { public: true });
-          } catch {}
-
-          const { data, error } = await supabase.storage
-            .from("images")
-            .upload(filename, buffer, { contentType, upsert: true });
-
-          if (!error && data?.path) {
-            const { data: publicUrlData } = supabase.storage
-              .from("images")
-              .getPublicUrl(data.path);
-            return publicUrlData.publicUrl;
-          }
-        }
+        const uploadResult = await cloudinary.uploader.upload(obj, {
+          folder: "davasetiawan_portfolio",
+          resource_type: "image",
+          format: "webp",
+          quality: "auto",
+        });
+        return uploadResult.secure_url;
       } catch (err) {
-        console.error("Auto upload base64 error:", err.message);
+        console.error("Cloudinary auto upload error:", err.message);
       }
     }
     return obj;
@@ -104,7 +97,7 @@ async function extractAndUploadBase64(obj, supabase) {
   if (Array.isArray(obj)) {
     const list = [];
     for (const item of obj) {
-      list.push(await extractAndUploadBase64(item, supabase));
+      list.push(await extractAndUploadBase64(item));
     }
     return list;
   }
@@ -112,7 +105,7 @@ async function extractAndUploadBase64(obj, supabase) {
   if (typeof obj === "object") {
     const out = {};
     for (const key of Object.keys(obj)) {
-      out[key] = await extractAndUploadBase64(obj[key], supabase);
+      out[key] = await extractAndUploadBase64(obj[key]);
     }
     return out;
   }
@@ -127,9 +120,8 @@ export async function PUT(req) {
 
     const supabase = supabaseServer();
 
-    // Otomatis ekstrak & upload semua gambar base64 ke Supabase Storage
-    // agar ukuran JSON payload database menjadi sangat kecil dan tidak terkena timeout
-    payload = await extractAndUploadBase64(payload, supabase);
+    // Otomatis ekstrak & upload semua gambar base64 ke Cloudinary
+    payload = await extractAndUploadBase64(payload);
 
     const { data: row, error } = await supabase
       .from("content")
