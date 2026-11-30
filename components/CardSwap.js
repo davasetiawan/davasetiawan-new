@@ -134,24 +134,24 @@ Card.displayName = 'Card';
 
 const ItemCard = ({ item }) => (
   <Card>
-    <div className="box-border flex h-full flex-col gap-2 p-3 sm:p-3.5">
+    <div className="box-border flex h-full flex-col gap-2.5 p-3.5 sm:p-4">
       {(item.icon || item.title || item.subtitle) && (
-        <div className="flex h-10 min-w-0 flex-none items-center justify-between gap-2 px-1">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex h-11 min-w-0 flex-none items-center justify-between gap-3 px-1">
+          <div className="flex min-w-0 items-center gap-3">
             <span
-              className="grid h-7 w-7 flex-none place-items-center rounded-full text-[var(--highlight)] shadow-sm"
+              className="grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--highlight)] shadow-sm"
               style={{ background: 'var(--swap-badge)' }}
             >
-              {item.icon || <Award size={15} />}
+              {item.icon || <Award size={16} />}
             </span>
             <div className="flex flex-col min-w-0 leading-tight">
               {item.title && (
-                <span className="truncate text-xs sm:text-sm font-semibold tracking-tight text-[var(--swap-ink)]">
+                <span className="truncate text-sm sm:text-base font-semibold tracking-tight text-[var(--swap-ink)]">
                   {item.title}
                 </span>
               )}
               {item.subtitle && (
-                <span className="truncate text-[10px] sm:text-[11px] text-[var(--muted-foreground)]">
+                <span className="truncate text-xs sm:text-[13px] text-[var(--muted-foreground)] mt-0.5">
                   {item.subtitle}
                 </span>
               )}
@@ -162,12 +162,12 @@ const ItemCard = ({ item }) => (
               href={item.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link flex flex-none items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--foreground)] hover:border-[var(--highlight)] hover:text-[var(--highlight)] transition-colors shadow-sm"
+              className="group/link flex flex-none items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--highlight)] hover:text-[var(--highlight)] transition-colors shadow-sm"
               title="Lihat Kredensial Resmi"
               onClick={(e) => e.stopPropagation()}
             >
               <span>Verifikasi</span>
-              <ExternalLink size={11} className="transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
+              <ExternalLink size={12} className="transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
             </a>
           )}
         </div>

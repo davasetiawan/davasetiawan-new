@@ -42,28 +42,28 @@ export default function CertificatesList() {
         </p>
       </div>
 
-      <div className="mx-auto max-w-5xl flex flex-col items-center">
+      <div className="mx-auto max-w-6xl flex flex-col items-center">
         {certificateItems.length === 0 ? (
           <div className="rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--secondary)_35%,transparent)] p-12 text-center text-sm italic text-[var(--muted-foreground)]">
             Belum ada sertifikat.
           </div>
         ) : (
-          <div className="flex w-full flex-col items-center gap-6">
-            <div className="relative w-full max-w-2xl h-[420px] sm:h-[480px] md:h-[520px] flex items-center justify-center overflow-visible">
+          <div className="flex w-full flex-col items-center gap-8">
+            <div className="relative w-full max-w-4xl h-[480px] sm:h-[560px] md:h-[620px] lg:h-[660px] flex items-center justify-center overflow-visible">
               <CardSwap
                 items={certificateItems}
-                width={520}
-                height={350}
-                cardDistance={52}
-                verticalDistance={62}
-                depth={85}
-                skewAmount={4}
+                width={660}
+                height={440}
+                cardDistance={56}
+                verticalDistance={68}
+                depth={95}
+                skewAmount={3.5}
                 visibleCards={Math.min(4, certificateItems.length)}
                 autoplay={true}
                 delay={4200}
                 pauseOnHover={true}
                 draggable={true}
-                cardRadius={20}
+                cardRadius={22}
               />
             </div>
 
