@@ -736,9 +736,14 @@ const CardSwap = forwardRef(
         const target = event.target.closest?.('[data-swap-index]');
         if (!target || !root.contains(target)) return;
         const index = Number(target.getAttribute('data-swap-index'));
-        settingsRef.current.onCardClick?.(index);
         const position = state.order.indexOf(index);
-        if (position > 0) goTo(position);
+        if (position === 0) {
+          // Kartu paling depan → buka detail via onCardClick
+          settingsRef.current.onCardClick?.(index);
+        } else {
+          // Kartu belakang → pindah ke depan
+          goTo(position);
+        }
       };
 
       const onVisibility = () => schedule();
