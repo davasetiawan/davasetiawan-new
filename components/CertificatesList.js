@@ -4,7 +4,16 @@ import { useState, useEffect, useCallback } from "react";
 import { Trophy, ExternalLink, X, BadgeCheck, Calendar, Building2 } from "lucide-react";
 import SectionBadge from "./SectionBadge";
 import { useData } from "../lib/store";
-import CardSwap from "./CardSwap";
+import ChromaGrid from "./ChromaGrid";
+
+const ACCENT_PALETTE = [
+  "#b5ff6d",
+  "#71c4ff",
+  "#34d399",
+  "#a3e635",
+  "#38bdf8",
+  "#c084fc",
+];
 
 function formatDate(value) {
   if (!value) return "—";
@@ -124,7 +133,7 @@ export default function CertificatesList() {
 
   const [modalItem, setModalItem] = useState(null);
 
-  const certificateItems = rawCertificates.map((cert) => ({
+  const certificateItems = rawCertificates.map((cert, index) => ({
     id: cert.id,
     image: cert.imageUrl,
     title: cert.name,
@@ -133,17 +142,18 @@ export default function CertificatesList() {
     alt: cert.name,
     issuer: cert.issuer,
     date: formatDate(cert.date),
+    accent: ACCENT_PALETTE[index % ACCENT_PALETTE.length],
   }));
 
-  // Ketika kartu paling depan diklik → buka modal
-  const handleCardClick = useCallback((index) => {
-    // index = indeks dalam array deck CardSwap
-    // kita butuh data item dari certificateItems[index]
-    const item = certificateItems[index];
+  // Ketika kartu diklik → buka modal detail sertifikat
+  const handleCardClick = useCallback((item) => {
     if (item) setModalItem(item);
-  }, [certificateItems]);
+  }, []);
 
   const handleCloseModal = useCallback(() => setModalItem(null), []);
+
+  const count = certificateItems.length;
+  const gridCols = count === 1 ? 1 : count === 2 || count === 4 ? 2 : 3;
 
   return (
     <>
@@ -153,7 +163,7 @@ export default function CertificatesList() {
       )}
 
       <section id="certificates" className="mx-auto w-full max-w-[1536px] px-6 md:px-12 border-t border-[var(--border)] pb-24 pt-24 md:pt-28">
-        <div className="mb-10 flex flex-col items-center text-center">
+        <div className="mb-12 flex flex-col items-center text-center">
           <div className="mb-4">
             <SectionBadge text="Recognition" icon={Trophy} />
           </div>
@@ -161,39 +171,41 @@ export default function CertificatesList() {
             Awards &amp; Certifications
           </h2>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted-foreground)]">
-            Sertifikasi dan penghargaan yang saya raih. Geser atau klik kartu bertumpuk untuk melihat sertifikat.
+            Sertifikasi dan penghargaan yang saya raih. Arahkan kursor untuk menyorot, atau klik kartu untuk melihat detail lengkap.
           </p>
         </div>
 
-        <div className="mx-auto max-w-6xl flex flex-col items-center">
-          {certificateItems.length === 0 ? (
+        <div className={`mx-auto w-full flex flex-col items-center ${gridCols <= 2 ? "max-w-5xl" : "max-w-7xl"}`}>
+          {count === 0 ? (
             <div className="rounded-3xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--secondary)_35%,transparent)] p-12 text-center text-sm italic text-[var(--muted-foreground)]">
               Belum ada sertifikat.
             </div>
           ) : (
             <div className="flex w-full flex-col items-center gap-8">
-              <div className="relative w-full max-w-4xl h-[480px] sm:h-[560px] md:h-[620px] lg:h-[660px] flex items-center justify-center overflow-visible">
-                <CardSwap
-                  items={certificateItems}
-                  width={660}
-                  height={440}
-                  cardDistance={56}
-                  verticalDistance={68}
-                  depth={95}
-                  skewAmount={3.5}
-                  visibleCards={Math.min(4, certificateItems.length)}
-                  autoplay={true}
-                  delay={4200}
-                  pauseOnHover={true}
-                  draggable={true}
-                  cardRadius={22}
-                  onCardClick={handleCardClick}
-                />
-              </div>
+              <ChromaGrid
+                items={certificateItems}
+                columns={gridCols}
+                minCardWidth={gridCols === 1 ? 320 : 280}
+                gap={22}
+                radius={360}
+                softness={0.6}
+                damping={0.42}
+                fadeOut={0.6}
+                grayscale={0.85}
+                dim={0.16}
+                glow={0.55}
+                borderGlow={1}
+                reveal="spotlight"
+                aspectRatio="16 / 11"
+                cardRadius={20}
+                showInfo={true}
+                frame={false}
+                onCardClick={handleCardClick}
+              />
 
               <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[var(--muted-foreground)] opacity-85">
                 <ExternalLink size={13} className="text-[var(--highlight)]" />
-                <span>Klik kartu paling depan untuk melihat detail. Geser untuk menelusuri sertifikat.</span>
+                <span>Klik kartu untuk melihat detail sertifikat, atau klik tombol <b>Verifikasi</b> untuk membuka kredensial resmi.</span>
               </p>
             </div>
           )}

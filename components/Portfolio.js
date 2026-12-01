@@ -18,6 +18,7 @@ import GalleryDrift from "./GalleryDrift";
 import ContactFooter from "./ContactFooter";
 import AdminAuth from "./admin/AdminAuth";
 import AdminPanel from "./admin/AdminPanel";
+import Preloader from "./Preloader";
 import { NAV_ITEMS } from "../lib/nav";
 
 function useActiveSection() {
@@ -47,6 +48,7 @@ export default function Portfolio() {
   const [authOpen, setAuthOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [authed, setAuthed] = useState(false);
+  const [introReady, setIntroReady] = useState(false);
   const sudoBuffer = useRef("");
   const active = useActiveSection();
 
@@ -89,11 +91,12 @@ export default function Portfolio() {
 
   return (
     <main className="relative z-0 min-h-screen w-full overflow-x-hidden bg-transparent text-[var(--foreground)] transition-colors duration-500">
+      <Preloader onExitStart={() => setIntroReady(true)} />
       <FloatingDots />
       <Navbar active={active} />
       <div className="relative z-10">
         <div id="home">
-          <Hero />
+          <Hero ready={introReady} />
         </div>
         <TechLogosMarquee />
         <div id="about">

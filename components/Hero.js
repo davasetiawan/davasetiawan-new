@@ -5,10 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, MoveRight } from "lucide-react";
 import { useData } from "../lib/store";
 
-const fadeUp = (delay) => ({
+const fadeUp = (delay, ready = true) => ({
   initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] },
+  animate: ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 },
+  transition: { duration: 0.7, delay: ready ? delay : 0, ease: [0.22, 1, 0.36, 1] },
 });
 
 function RotatingHighlight({ words: wordsProp }) {
@@ -48,7 +48,7 @@ function RotatingHighlight({ words: wordsProp }) {
   );
 }
 
-export default function Hero() {
+export default function Hero({ ready = true }) {
   const data = useData();
   const p = data.profile;
   const heroSocials = ["GitHub", "LinkedIn", "Instagram", "Email"];
@@ -61,7 +61,7 @@ export default function Hero() {
       <div className="mx-auto w-full max-w-[1536px] px-6 md:px-12 flex flex-col justify-between min-h-[calc(92vh-10rem)] relative z-10">
         <div className="pointer-events-none relative z-10 flex flex-col gap-8 md:gap-10">
           <motion.div
-            {...fadeUp(0.05)}
+            {...fadeUp(0.05, ready)}
             className="pointer-events-auto flex items-center gap-3"
           >
             <span className="relative flex h-3 w-3">
@@ -74,7 +74,7 @@ export default function Hero() {
           </motion.div>
 
           <motion.h1
-            {...fadeUp(0.15)}
+            {...fadeUp(0.15, ready)}
             className="max-w-5xl select-none font-display text-4xl sm:text-6xl lg:text-7xl font-medium leading-[1.08] tracking-tight"
           >
             {p.heroPre}{" "}
@@ -83,7 +83,7 @@ export default function Hero() {
           </motion.h1>
 
           <motion.p
-            {...fadeUp(0.25)}
+            {...fadeUp(0.25, ready)}
             className="max-w-xl text-lg leading-relaxed text-[var(--muted-foreground)] md:text-xl"
           >
             {p.subheadline}
@@ -91,7 +91,7 @@ export default function Hero() {
         </div>
 
         <motion.div
-          {...fadeUp(0.35)}
+          {...fadeUp(0.35, ready)}
           className="relative z-10 mt-16 flex flex-col items-start justify-between gap-8 border-t border-[var(--border)] pt-8 md:mt-24 md:flex-row md:items-center"
         >
           <div className="flex flex-wrap gap-6 font-display text-xs font-medium uppercase tracking-[0.3em] text-[var(--muted-foreground)] md:text-sm">
