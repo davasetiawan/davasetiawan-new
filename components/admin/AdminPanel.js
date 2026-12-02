@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   BadgeCheck,
+  Cloud,
+  CloudOff,
   Download,
   FolderGit2,
   History,
@@ -12,6 +15,7 @@ import {
   LogOut,
   Megaphone,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Settings as SettingsIcon,
@@ -22,7 +26,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useData, store } from "../../lib/store";
+import { useData, useSyncStatus, store } from "../../lib/store";
 import SEED from "../../lib/seed";
 import ImageInput from "./ImageInput";
 
@@ -68,7 +72,7 @@ function CollectionEditor({ collectionKey, singular, fields, defaultItem, metaOf
 
   const setValue = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
 
-  const save = () => {
+  const save = async () => {
     for (const field of fields) {
       if (field.required && !String(draft[field.key] ?? "").trim()) {
         setFormError(`'${field.label}' wajib diisi.`);
@@ -88,7 +92,7 @@ function CollectionEditor({ collectionKey, singular, fields, defaultItem, metaOf
       }
       clean[field.key] = value;
     }
-    store.update((d) => {
+    const res = await store.update((d) => {
       const list = d[collectionKey] ? [...d[collectionKey]] : [];
       const id =
         editId === "new"
@@ -103,6 +107,10 @@ function CollectionEditor({ collectionKey, singular, fields, defaultItem, metaOf
       d[collectionKey] = list;
       return d;
     });
+    if (res && !res.ok) {
+      setFormError(res.error || "Gagal menyimpan ke Cloud Database.");
+      return;
+    }
     setEditId(null);
   };
 
@@ -246,19 +254,19 @@ function BioHeroEditor() {
   const [rotatingText, setRotatingText] = useState(() =>
     (data.profile.rotatingWords || [data.profile.heroHighlight || "solusi digital"]).join("\n")
   );
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(null); // null | "ok" | "err"
 
-  const save = () => {
+  const save = async () => {
     const words = rotatingText
       .split("\n")
       .map((w) => w.trim())
       .filter(Boolean);
-    store.update((d) => {
+    const res = await store.update((d) => {
       d.profile = { ...JSON.parse(JSON.stringify(draft)), rotatingWords: words };
       return d;
     });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaved(res?.ok ? "ok" : "err");
+    setTimeout(() => setSaved(null), 3500);
   };
 
   const socialValue = (index, key, value) => {
@@ -366,7 +374,8 @@ function BioHeroEditor() {
         <button className="tbtn tbtn-primary" onClick={save}>
           <Save size={13} /> Simpan Perubahan
         </button>
-        {saved ? <span className="text-xs font-semibold text-[var(--highlight)]">✔ tersimpan</span> : null}
+        {saved === "ok" ? <span className="text-xs font-semibold text-[var(--highlight)]">✔ tersimpan ke cloud</span> : null}
+        {saved === "err" ? <span className="text-xs font-semibold text-red-400">✖ gagal simpan ke cloud</span> : null}
       </div>
     </div>
   );
@@ -382,18 +391,18 @@ function SkillsMarqueeEditor() {
         : data.marquee || [];
     return [...new Set(items)].join("\n");
   });
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(null);
 
-  const save = () => {
+  const save = async () => {
     const items = [...new Set(itemsText.split("\n").map((item) => item.trim()).filter(Boolean))];
-    store.update((d) => {
+    const res = await store.update((d) => {
       d.skills = items;
       d.marquee = items;
       d.techStack = items.map((name) => ({ name }));
       return d;
     });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaved(res?.ok ? "ok" : "err");
+    setTimeout(() => setSaved(null), 3500);
   };
 
   return (
@@ -409,7 +418,8 @@ function SkillsMarqueeEditor() {
         <button className="tbtn tbtn-primary" onClick={save}>
           <Save size={13} /> Simpan
         </button>
-        {saved ? <span className="text-xs font-semibold text-[var(--highlight)]">✔ tersimpan</span> : null}
+        {saved === "ok" ? <span className="text-xs font-semibold text-[var(--highlight)]">✔ tersimpan ke cloud</span> : null}
+        {saved === "err" ? <span className="text-xs font-semibold text-red-400">✖ gagal simpan ke cloud</span> : null}
       </div>
     </div>
   );
@@ -624,6 +634,20 @@ function SettingsEditor() {
 
 export default function AdminPanel({ onClose, onLogout }) {
   const [tab, setTab] = useState("bio");
+  const sync = useSyncStatus();
+  const [busySync, setBusySync] = useState(false);
+
+  const handlePull = async () => {
+    setBusySync(true);
+    await store.pullFromCloud();
+    setBusySync(false);
+  };
+
+  const handlePushLocal = async () => {
+    setBusySync(true);
+    await store.pushLocalBackupToCloud();
+    setBusySync(false);
+  };
 
   useEffect(() => {
     const onKey = (e) => {
@@ -632,6 +656,9 @@ export default function AdminPanel({ onClose, onLogout }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  const isOfflineOrErr = sync.state === "error" || sync.source === "offline";
+  const isBusy = busySync || sync.state === "saving" || sync.state === "syncing";
 
   return (
     <div
@@ -643,15 +670,48 @@ export default function AdminPanel({ onClose, onLogout }) {
         style={{ maxHeight: "92vh" }}
         className="my-auto flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl"
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
-          <span className="flex items-center gap-2 font-display text-sm font-semibold tracking-wide">
-            <Sparkles size={15} className="text-[var(--highlight)]" />
-            Admin CMS
-            <span className="hidden text-xs font-normal text-[var(--muted-foreground)] sm:inline">
-              — kelola konten portfolio
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-2 font-display text-sm font-semibold tracking-wide">
+              <Sparkles size={15} className="text-[var(--highlight)]" />
+              Admin CMS
             </span>
-          </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                isOfflineOrErr
+                  ? "border-red-500/40 bg-red-500/10 text-red-400"
+                  : isBusy
+                    ? "border-amber-400/40 bg-amber-400/10 text-amber-300"
+                    : "border-[color-mix(in_srgb,var(--highlight)_40%,transparent)] bg-[color-mix(in_srgb,var(--highlight)_10%,transparent)] text-[var(--highlight)]"
+              }`}
+            >
+              {isOfflineOrErr ? (
+                <CloudOff size={12} />
+              ) : isBusy ? (
+                <RefreshCw size={12} className="animate-spin" />
+              ) : (
+                <Cloud size={12} />
+              )}
+              <span>
+                {sync.state === "saving"
+                  ? "Menyimpan ke Cloud..."
+                  : sync.state === "syncing"
+                    ? "Sinkronisasi..."
+                    : isOfflineOrErr
+                      ? "Cloud Offline / Gagal"
+                      : "Cloud Terhubung"}
+              </span>
+            </span>
+          </div>
           <div className="flex items-center gap-2">
+            <button
+              className="tbtn tbtn-icon"
+              title="Refresh data terbaru dari Cloud"
+              disabled={isBusy}
+              onClick={handlePull}
+            >
+              <RefreshCw size={14} className={isBusy ? "animate-spin" : ""} />
+            </button>
             <button className="tbtn tbtn-icon" title="Logout admin" onClick={onLogout}>
               <LogOut size={14} />
             </button>
@@ -660,6 +720,53 @@ export default function AdminPanel({ onClose, onLogout }) {
             </button>
           </div>
         </header>
+
+        {isOfflineOrErr && (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle size={14} className="shrink-0 text-red-400" />
+              <span className="truncate">
+                <strong>Sinkronisasi gagal:</strong> {sync.error || "Perubahan hanya tersimpan di browser ini dan belum masuk ke perangkat lain."}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={sync.hasLocalBackup ? handlePushLocal : handlePull}
+              disabled={isBusy}
+              className="rounded-full border border-red-400/50 bg-red-500/20 px-3 py-1 text-[11px] font-semibold text-red-200 hover:bg-red-500/30"
+            >
+              {sync.hasLocalBackup ? "Coba Upload Ulang" : "Coba Hubungkan Ulang"}
+            </button>
+          </div>
+        )}
+
+        {!isOfflineOrErr && sync.hasLocalBackup && (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-200">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle size={14} className="shrink-0 text-amber-400" />
+              <span>
+                Ditemukan data lama di browser ini yang berbeda dengan Database Cloud (Supabase).
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePushLocal}
+                disabled={isBusy}
+                className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-semibold text-black hover:bg-amber-300"
+              >
+                Upload Data Browser ke Cloud
+              </button>
+              <button
+                type="button"
+                onClick={() => store.dismissLocalBackup()}
+                className="rounded-full border border-amber-400/40 px-3 py-1 text-[11px] text-amber-200 hover:bg-amber-400/20"
+              >
+                Abaikan
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--border)] p-2 sm:w-48 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r">

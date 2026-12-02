@@ -28,26 +28,26 @@ export default function ContactFooter() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
       setError("Semua field wajib diisi.");
       setSent(false);
       return;
     }
-    store.update((draft) => {
-      draft.messages = [
-        {
-          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-          name: form.name.trim(),
-          email: form.email.trim(),
-          message: form.message.trim(),
-          date: new Date().toISOString(),
-        },
-        ...(draft.messages || []),
-      ];
-      return draft;
-    });
+    const msg = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+      date: new Date().toISOString(),
+    };
+    const res = await store.addMessage(msg);
+    if (!res?.ok) {
+      setError(res?.error || "Gagal mengirim pesan ke server.");
+      setSent(false);
+      return;
+    }
     setForm({ name: "", email: "", message: "" });
     setError("");
     setSent(true);

@@ -20,6 +20,7 @@ import AdminAuth from "./admin/AdminAuth";
 import AdminPanel from "./admin/AdminPanel";
 import Preloader from "./Preloader";
 import { NAV_ITEMS } from "../lib/nav";
+import { store } from "../lib/store";
 
 function useActiveSection() {
   const [active, setActive] = useState("home");
@@ -44,7 +45,11 @@ function useActiveSection() {
   return active;
 }
 
-export default function Portfolio() {
+export default function Portfolio({ initialData, serverMeta }) {
+  if (initialData) {
+    store.hydrateFromSSR(initialData, serverMeta);
+  }
+
   const [authOpen, setAuthOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [authed, setAuthed] = useState(false);
@@ -54,6 +59,7 @@ export default function Portfolio() {
 
   useEffect(() => {
     setAuthed(sessionStorage.getItem("dava-admin-auth") === "1");
+    store.syncOnMount();
   }, []);
 
   const openAdmin = useCallback(() => {
