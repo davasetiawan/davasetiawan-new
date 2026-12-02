@@ -106,6 +106,17 @@ export const ChromaGrid = ({
   const placeRef = useRef(null);
 
   const [activeTheme, setActiveTheme] = useState(theme || 'dark');
+  const [isTouch, setIsTouch] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: none), (pointer: coarse)');
+    if (!mq) return;
+    const update = () => setIsTouch(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
+
   useEffect(() => {
     if (theme) {
       setActiveTheme(theme);
@@ -214,7 +225,9 @@ export const ChromaGrid = ({
     placeRef.current?.();
   });
 
-  const spotlight = reveal !== 'card';
+  const effectiveGrayscale = isTouch ? 0 : clamp(grayscale, 0, 1);
+  const effectiveDim = isTouch ? 0 : clamp(dim, 0, 0.9);
+  const spotlight = !isTouch && reveal !== 'card';
   const rootStyle = {
     ...(THEMES[activeTheme] ?? THEMES.dark),
     '--chroma-cols': Math.max(1, Math.round(columns)),
@@ -222,8 +235,8 @@ export const ChromaGrid = ({
     '--chroma-gap': `${Math.max(0, gap)}px`,
     '--chroma-r': `${Math.max(20, radius)}px`,
     '--chroma-stops': falloffStops(clamp(softness, 0, 1)),
-    '--chroma-gray': clamp(grayscale, 0, 1),
-    '--chroma-dim': clamp(dim, 0, 0.9),
+    '--chroma-gray': effectiveGrayscale,
+    '--chroma-dim': effectiveDim,
     '--chroma-glow': clamp(glow, 0, 1),
     '--chroma-border': clamp(borderGlow, 0, 1),
     '--chroma-fade': `${Math.max(0, fadeOut)}s`,
@@ -247,10 +260,14 @@ export const ChromaGrid = ({
         WebkitMaskImage: SPOT_MASK,
         maskImage: SPOT_MASK
       }
-    : { background: WASH };
+    : isTouch
+      ? { background: WASH, opacity: 'calc(var(--chroma-glow) * 0.22)' }
+      : { background: WASH };
   const colorStyle = spotlight
     ? { opacity: 'var(--chroma-power, 0)', WebkitMaskImage: SPOT_MASK, maskImage: SPOT_MASK }
-    : {};
+    : isTouch
+      ? { opacity: 1 }
+      : {};
   const glowStyle = spotlight
     ? {
         boxShadow: GLOW_RIM,
@@ -258,7 +275,9 @@ export const ChromaGrid = ({
         WebkitMaskImage: SPOT_MASK,
         maskImage: SPOT_MASK
       }
-    : { boxShadow: GLOW_RIM };
+    : isTouch
+      ? { boxShadow: GLOW_RIM, opacity: 'calc(var(--chroma-border) * 0.45)' }
+      : { boxShadow: GLOW_RIM };
   const fadeClass = 'opacity-0 transition-opacity duration-[var(--chroma-fade)] ease-[ease] group-hover:duration-300';
 
   return (
@@ -308,7 +327,7 @@ export const ChromaGrid = ({
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 z-0 ${spotlight ? '' : `${fadeClass} group-hover:opacity-[calc(var(--chroma-glow)*0.45)]`}`}
+                className={`pointer-events-none absolute inset-0 z-0 ${spotlight || isTouch ? '' : `${fadeClass} group-hover:opacity-[calc(var(--chroma-glow)*0.45)]`}`}
                 style={washStyle}
               />
 
@@ -332,7 +351,7 @@ export const ChromaGrid = ({
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  className={`${IMAGE_CLASS} ${spotlight ? '' : `${fadeClass} group-hover:opacity-100`}`}
+                  className={`${IMAGE_CLASS} ${spotlight || isTouch ? '' : `${fadeClass} group-hover:opacity-100`}`}
                   style={colorStyle}
                   src={item.image}
                   alt=""
@@ -412,7 +431,7 @@ export const ChromaGrid = ({
               />
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 z-[2] rounded-[inherit] ${spotlight ? '' : `${fadeClass} group-hover:opacity-[var(--chroma-border)]`}`}
+                className={`pointer-events-none absolute inset-0 z-[2] rounded-[inherit] ${spotlight || isTouch ? '' : `${fadeClass} group-hover:opacity-[var(--chroma-border)]`}`}
                 style={glowStyle}
               />
             </article>

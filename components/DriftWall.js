@@ -64,6 +64,7 @@ const DriftWall = ({
   const [activeId, setActiveId] = useState(null);
   const activeIdRef = useRef(null);
   const [reduced, setReduced] = useState(false);
+  const [isTouch, setIsTouch] = useState(false);
 
   useEffect(() => {
     setReduced(prefersReducedMotion());
@@ -71,6 +72,15 @@ const DriftWall = ({
     const onChange = e => setReduced(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: none), (pointer: coarse)');
+    if (!mq) return;
+    const update = () => setIsTouch(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
   }, []);
 
   const columnItems = useMemo(() => {
@@ -225,14 +235,14 @@ const DriftWall = ({
       '--dw-gap': `${gap}px`,
       '--dw-radius': `${radius}px`,
       '--dw-lift': `${lift}px`,
-      '--dw-dim': dim,
-      '--dw-gray': grayscale ? 1 : 0,
+      '--dw-dim': isTouch ? 1 : dim,
+      '--dw-gray': isTouch ? 0 : grayscale ? 1 : 0,
       '--dw-overlay': overlayColor,
       perspective: `${perspective}px`,
       perspectiveOrigin: '50% 50%',
       ...style
     }),
-    [tileWidth, tileHeight, gap, radius, lift, dim, grayscale, overlayColor, perspective, style]
+    [tileWidth, tileHeight, gap, radius, lift, dim, grayscale, isTouch, overlayColor, perspective, style]
   );
 
   const tileClass = cx(
